@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Client Dashboard</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f7fb;
+      padding: 30px;
+    }
+    .gallery {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    img {
+      width: 160px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    button {
+      padding: 8px 15px;
+      background: #005eff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🔐 Private Gallery</h2>
+<p id="welcome"></p>
+
+<div class="gallery" id="gallery"></div>
+
+<br>
+<button onclick="logout()">Logout</button>
+
+<script>
+let user = localStorage.getItem("loggedInUser");
+
+// 🚫 BLOCK ACCESS IF NOT LOGGED IN
+if (!user) {
+  alert("Please login first");
+  window.location.href = "index.html";
+}
+
+// Welcome text
+document.getElementById("welcome").innerText =
+  "Welcome, " + user + ". These are your private photos.";
+
+let galleryKey = "gallery_" + user;
+let gallery = JSON.parse(localStorage.getItem(galleryKey)) || [];
+
+let galleryDiv = document.getElementById("gallery");
+
+if (gallery.length === 0) {
+  galleryDiv.innerHTML = "<p>No photos available</p>";
+}
+
+gallery.forEach(photo => {
+  let img = document.createElement("img");
+  img.src = photo;
+  galleryDiv.appendChild(img);
+});
+
+function logout() {
+  localStorage.removeItem("loggedInUser");
+  window.location.href = "index.html";
+}
+</script>
+
+</body>
+</html>

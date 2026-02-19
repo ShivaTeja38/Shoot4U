@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Photographer Login - Cloud Shoot</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #1e90ff, #87cefa);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .login-box {
+      background: white;
+      padding: 30px;
+      width: 350px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    h2 {
+      color: #005eff;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #005eff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #msg {
+      color: red;
+      margin-top: 10px;
+    }
+
+    .back {
+      margin-top: 15px;
+      display: block;
+      color: #005eff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-box">
+  <h2>📸 Photographer Login</h2>
+
+  <input type="text" id="photoUser" placeholder="Photographer Username">
+  <input type="password" id="photoPass" placeholder="Password">
+
+  <button onclick="loginPhotographer()">Login</button>
+
+  <p id="msg"></p>
+
+  <a href="index.html" class="back">← Back to Home</a>
+</div>
+
+<script>
+  // Demo Photographer Login
+  const photographers = {
+  "Bramhi": "123",
+  "Anita": "123",
+  "SR": "123"
+};
+
+function loginPhotographer() {
+  let user = photoUser.value;
+  let pass = photoPass.value;
+
+  if (photographers[user] === pass) {
+    localStorage.setItem("photographerLoggedIn", "true");
+    localStorage.setItem("currentPhotographer", user);
+    window.location.href = "photographer-dashboard.html";
+  } else {
+    msg.innerText = "Invalid Credentials";
+  }
+}
+</script>
+
+</body>
+</html>

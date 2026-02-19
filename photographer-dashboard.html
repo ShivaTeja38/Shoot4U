@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Photographer Dashboard</title>
+
+  <!-- 🔐 Protect Page -->
+  <script>
+    if (localStorage.getItem("photographerLoggedIn") !== "true") {
+      alert("Access Denied! Please login as Photographer.");
+      window.location.href = "photographer-login.html";
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f7fb;
+      padding: 30px;
+    }
+
+    h2 { color: #005eff; }
+
+    .booking-box {
+      background: white;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    button {
+      padding: 8px 15px;
+      background: #005eff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+
+<body onload="handleClientLoad()">
+
+<h2>📸 Photographer Dashboard</h2>
+<button onclick="logout()">Logout</button>
+
+<hr>
+
+<div id="bookings"></div>
+
+<hr>
+
+<h3>Upload Photos to Google Drive</h3>
+
+<button onclick="signIn()">Sign in with Google</button>
+<br><br>
+
+<input type="file" id="fileInput">
+<button onclick="uploadFile()">Upload</button>
+
+<!-- Google API -->
+<script src="https://apis.google.com/js/api.js"></script>
+
+<script>
+
+// ✅ PUT YOUR REAL VALUES HERE
+const CLIENT_ID = "666634331586-g1lftcs2kjfl94bcl3idr68i61edrdmt.apps.googleusercontent.com";
+const API_KEY = "AIzaSyCf1vcBXoT4bdoWlf4a9peLI7uJsDzJFXA";
+
+const DISCOVERY_DOC = "https://www.googleapis.com/discovery/v1/apis/drive/v3/rest";
+const SCOPES = "https://www.googleapis.com/auth/drive.file";
+
+
+// 🔹 Load Google API
+function handleClientLoad() {
+  gapi.load("client:auth2", initClient);
+}
+
+function initClient() {
+  gapi.client.init({
+    apiKey: API_KEY,
+    clientId: CLIENT_ID,
+    discoveryDocs: [DISCOVERY_DOC],
+    scope: SCOPES
+  });
+}
+
+function signIn() {
+  gapi.auth2.getAuthInstance().signIn();
+}
+
+
+// 🔹 Upload File to Drive
+async function uploadFile() {
+
+  // 🔐 Check login
+  if (!gapi.auth2.getAuthInstance().isSignedIn.get()) {
+    alert("Please sign in first");
+    return;
+  }
+
+  let file = document.getElementById("fileInput").files[0];
+
+  if (!file) {
+    alert("Select a file first");
+    return;
+  }
+
+  let accessToken = gapi.auth.getToken().access_token;
+
+  let metadata = {
+    name: file.name,
+    mimeType: file.type
+  };
+
+  let form = new FormData();
+  form.append(
+    "metadata",
+    new Blob([JSON.stringify(metadata)], { type: "application/json" })
+  );
+  form.append("file", file);
+
+  let response = await fetch(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+    {
+      method: "POST",
+      headers: new Headers({
+        Authorization: "Bearer " + accessToken
+      }),
+      body: form
+    }
+  );
+
+  let data = await response.json();
+  let fileId = data.id;
+
+  // 🔓 Make file public
+  await fetch(
+    `https://www.googleapis.com/drive/v3/files/${fileId}/permissions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        role: "reader",
+        type: "anyone"
+      })
+    }
+  );
+
+  alert("Upload Successful!");
+}
+
+
+
+// 🔹 SHOW BOOKINGS
+let currentPhotographer =
+  localStorage.getItem("currentPhotographer");
+
+let allBookings =
+  JSON.parse(localStorage.getItem("allBookings")) || [];
+
+let myBookings =
+  allBookings.filter(b =>
+    b.photographer === currentPhotographer
+  );
+
+let container = document.getElementById("bookings");
+
+if (myBookings.length === 0) {
+  container.innerHTML = "<p>No bookings yet.</p>";
+} else {
+  myBookings.forEach((b, index) => {
+
+    let div = document.createElement("div");
+    div.className = "booking-box";
+
+    div.innerHTML = `
+      <strong>${b.client} has booked you</strong><br>
+      📅 ${b.date}<br>
+      ⏰ ${b.time}<br>
+      📷 ${b.type}<br>
+      📌 Status: ${b.status}<br><br>
+
+      <button onclick="updateStatus(${index}, 'Accepted')">Accept</button>
+      <button onclick="updateStatus(${index}, 'Rejected')">Reject</button>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+function updateStatus(index, newStatus) {
+
+  let bookings =
+    JSON.parse(localStorage.getItem("allBookings"));
+
+  let currentPhotographer =
+    localStorage.getItem("currentPhotographer");
+
+  let count = -1;
+
+  for (let i = 0; i < bookings.length; i++) {
+    if (bookings[i].photographer === currentPhotographer) {
+      count++;
+      if (count === index) {
+        bookings[i].status = newStatus;
+        break;
+      }
+    }
+  }
+
+  localStorage.setItem("allBookings", JSON.stringify(bookings));
+  location.reload();
+}
+
+function logout() {
+  localStorage.removeItem("photographerLoggedIn");
+  localStorage.removeItem("currentPhotographer");
+  window.location.href = "index.html";
+}
+
+</script>
+
+</body>
+</html>

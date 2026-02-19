@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel – Cloud Shoot</title>
+  <script src="https://apis.google.com/js/api.js"></script>
+
+  <script>
+    if (localStorage.getItem("adminLoggedIn") !== "true") {
+      alert("Access Denied! Please login as Admin.");
+      window.location.href = "admin-login.html";
+    }
+  </script>
+  <style>
+    
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 0;
+    }
+
+    .box {
+      background: white;
+      width: 350px;
+      margin: 120px auto;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+    }
+
+    button {
+      background: #005eff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    #uploadSection {
+      display: none;
+      width: 400px;
+      margin: 40px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+    <h2>🔔 Admin Notifications</h2>
+<div id="adminnotifyBox"></div>
+
+<button onclick="clearNotifications()">Clear Notifications</button>
+
+<hr>
+<h2>🔔 Booking Notifications</h2>
+<div id="bookingnotifyBox"></div>
+<button onclick="clearNotifications()">Clear Notifications</button>
+<hr>
+
+<hr>
+<h3>📦 Deliver Order</h3>
+
+<input type="text" id="orderClient"
+placeholder="Client Username">
+
+<input type="text" id="orderName"
+placeholder="Order Name (Wedding Shoot)">
+
+<button onclick="deliverOrder()">Mark as Delivered</button>
+
+<p id="orderMsg"></p>
+
+<!-- 🔐 ADMIN LOGIN -->
+<div class="box" id="loginBox">
+  <h2>👨‍💼 Admin Login</h2>
+
+  <input type="text" id="adminUser" placeholder="Admin Username">
+  <input type="password" id="adminPass" placeholder="Admin Password">
+
+  <button onclick="adminLogin()">Login</button>
+
+  <p id="msg" style="color:red;"></p>
+</div>
+
+<!-- ⬆️ ADMIN UPLOAD SECTION -->
+<div id="uploadSection">
+  <h2>📤 Upload Client Photos / Videos</h2>
+
+  <input type="text" id="clientUser"
+    placeholder="Client Username">
+
+  <input type="file" id="fileInput"
+    accept="image/*,video/*">
+
+  <button onclick="uploadFile()">Upload</button>
+  <button onclick="logout()">Logout</button>
+
+  <p id="uploadMsg"></p>
+</div>
+
+<script>
+function deliverOrder() {
+  let client = orderClient.value;
+  let order = orderName.value;
+
+  if (!client || !order) {
+    orderMsg.style.color = "red";
+    orderMsg.innerText = "Enter client & order name";
+    return;
+  }
+
+  let orders =
+    JSON.parse(localStorage.getItem("orders_" + client)) || [];
+
+  orders.push({
+    orderName: order,
+    status: "Delivered",
+    date: new Date().toLocaleDateString()
+  });
+
+  localStorage.setItem(
+    "orders_" + client,
+    JSON.stringify(orders)
+  );
+
+  orderMsg.style.color = "green";
+  orderMsg.innerText =
+    "Order delivered to " + client;
+}
+</script>
+<script>
+/* 🔐 ADMIN CREDENTIALS */
+const ADMIN_ID = "admin";
+const ADMIN_PASS = "admin123";
+
+function adminLogin() {
+  let user = document.getElementById("adminUser").value;
+  let pass = document.getElementById("adminPass").value;
+
+  if (user === ADMIN_ID && pass === ADMIN_PASS) {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("uploadSection").style.display = "block";
+
+    // 🔔 Check for new orders
+    checkNotifications();
+  } else {
+    document.getElementById("msg").innerText =
+      "Invalid Admin Credentials";
+  }
+}
+
+function uploadFile() {
+  let client = document.getElementById("clientUser").value;
+  let fileInput = document.getElementById("fileInput");
+  let file = fileInput.files[0];
+
+  if (!client || !file) {
+    uploadMsg.style.color = "red";
+    uploadMsg.innerText = "Enter client username and select file";
+    return;
+  }
+
+  let reader = new FileReader();
+  reader.onload = function(e) {
+    let data = {
+      name: file.name,
+      type: file.type,
+      data: e.target.result
+    };
+
+    let key = "gallery_" + client;
+    let gallery =
+      JSON.parse(localStorage.getItem(key)) || [];
+
+    gallery.push(data);
+    localStorage.setItem(key, JSON.stringify(gallery));
+
+    uploadMsg.style.color = "green";
+    uploadMsg.innerText =
+      "File uploaded successfully for " + client;
+
+    fileInput.value = "";
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function logout() {
+  localStorage.removeItem("adminLoggedIn");
+  window.location.href = "admin-login.html";
+}
+
+</script>
+<script>
+function checkNotifications() {
+  let notify = localStorage.getItem("newOrderNotification");
+
+  if (notify === "true") {
+    alert("🔔 New client booking received!");
+
+    // Reset notification after showing
+    localStorage.setItem("newOrderNotification", "false");
+  }
+}
+</script>
+<script>
+let notifyBox = document.getElementById("notifyBox");
+let notifications =
+  JSON.parse(localStorage.getItem("adminNotifications")) || [];
+
+if (notifications.length === 0) {
+  notifyBox.innerHTML = "<p>No new notifications</p>";
+} else {
+  notifications.forEach(n => {
+    let div = document.createElement("div");
+    div.style.border = "1px solid #ccc";
+    div.style.padding = "10px";
+    div.style.margin = "8px 0";
+    div.style.borderRadius = "6px";
+    div.style.background = "#f4f7fb";
+
+    div.innerHTML = `
+      <strong>${n.message}</strong><br>
+      <small>${n.time}</small>
+    `;
+
+    notifyBox.appendChild(div);
+  });
+}
+</script>
+<script>
+const CLIENT_ID = "Y666634331586-g1lftcs2kjfl94bcl3idr68i61edrdmt.apps.googleusercontent.comUR_CLIENT_ID";
+const API_KEY = "AIzaSyCf1vcBXoT4bdoWlf4a9peLI7uJsDzJFXAKEY";   // paste your API key here
+
+const DISCOVERY_DOC = "https://www.googleapis.com/discovery/v1/apis/drive/v3/rest";
+const SCOPES = "https://www.googleapis.com/auth/drive.file";
+
+function handleClientLoad() {
+  gapi.load('client:auth2', initClient);
+}
+
+function initClient() {
+  gapi.client.init({
+    apiKey: API_KEY,
+    clientId: CLIENT_ID,
+    discoveryDocs: [DISCOVERY_DOC],
+    scope: SCOPES
+  }).then(function () {
+    console.log("Google Drive API initialized");
+  });
+}
+
+function signIn() {
+  gapi.auth2.getAuthInstance().signIn();
+}
+
+function signOut() {
+  gapi.auth2.getAuthInstance().signOut();
+}
+function uploadFile() {
+
+  const fileInput = document.getElementById("fileInput");
+  const file = fileInput.files[0];
+
+  if (!file) {
+    alert("Please select file");
+    return;
+  }
+
+  const metadata = {
+    name: file.name,
+    mimeType: file.type
+  };
+
+  const accessToken = gapi.auth.getToken().access_token;
+
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+  form.append("file", file);
+
+  fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+    method: "POST",
+    headers: new Headers({ Authorization: "Bearer " + accessToken }),
+    body: form
+  })
+  .then(response => response.json())
+  .then(data => {
+    alert("File uploaded successfully!");
+    console.log(data);
+  });
+}
+</script>
+</body>
+</html>
